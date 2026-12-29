@@ -52,10 +52,15 @@ def _get(url: str, params: dict, retries: int = 3):
     raise RuntimeError(f"quote request failed: {last}")
 
 
+_COLS = ["date", "open", "close", "high", "low", "volume"]
+
+
 def _kline_df(symbol: str, rows) -> "pd.DataFrame":
     if not rows:
-        return pd.DataFrame(columns=["date", "open", "close", "high", "low", "volume"])
-    df = pd.DataFrame(rows, columns=["date", "open", "close", "high", "low", "volume"])
+        return pd.DataFrame(columns=_COLS)
+    # Tencent may append extra fields (e.g. amount) on some symbols/days;
+    # keep the canonical six and stay robust to variable row width.
+    df = pd.DataFrame([list(r[: len(_COLS)]) for r in rows], columns=_COLS)
     for col in ("open", "close", "high", "low", "volume"):
         df[col] = pd.to_numeric(df[col], errors="coerce")
     df = df.dropna(subset=["open", "close"]).reset_index(drop=True)
