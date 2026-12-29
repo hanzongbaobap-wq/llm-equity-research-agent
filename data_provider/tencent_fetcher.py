@@ -52,15 +52,28 @@ def _get(url: str, params: dict, retries: int = 3):
     raise RuntimeError(f"quote request failed: {last}")
 
 
-_COLS = ["date", "open", "close", "high", "low", "volume"]
+_COLS = ["date", "open", "close", "high", "low", "volume", "amount"]
 
 
 def _kline_df(symbol: str, rows) -> "pd.DataFrame":
     if not rows:
         return pd.DataFrame(columns=_COLS)
-    # Tencent may append extra fields (e.g. amount) on some symbols/days;
-    # keep the canonical six and stay robust to variable row width.
-    df = pd.DataFrame([list(r[: len(_COLS)]) for r in rows], columns=_COLS)
+    # Tencent rows are variable-width (6 or 7 fields); field 7 is amount when present.
+    # Parse by index like the production fetcher, defaulting missing fields to None.
+    records = [
+        {
+            "date": r[0],
+            "open": r[1],
+            "close": r[2],
+            "high": r[3],
+            "low": r[4],
+            "volume": r[5] if len(r) > 5 else None,
+            "amount": r[6] if len(r) > 6 else None,
+        }
+        for r in rows
+        if isinstance(r, (list, tuple)) and len(r) >= 6
+    ]
+    df = pd.DataFrame.from_records(records, columns=_COLS)
     for col in ("open", "close", "high", "low", "volume"):
         df[col] = pd.to_numeric(df[col], errors="coerce")
     df = df.dropna(subset=["open", "close"]).reset_index(drop=True)
