@@ -1,0 +1,9 @@
+pandas
+numpy
+requests
+fastapi
+uvicorn
+pydantic
+akshare
+# Chan-theory engine dependency (external library):
+#   chan.py — install from https://github.com/Vespa314/chan.py or your fork
